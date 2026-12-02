@@ -44,14 +44,20 @@ split_all_field_arguments :: proc(symbol: ^Symbol, allocator := context.temp_all
 	case SymbolProcedureValue:
 		value.orig_arg_types = separate_fields(value.orig_arg_types, allocator)
 	case SymbolStructValue:
-		if value.poly != nil {
-			value.poly.list = separate_fields(value.poly.list, allocator)
-		}
+		value.poly = separate_poly_fields(value.poly, allocator)
 	case SymbolUnionValue:
-		if value.poly != nil {
-			value.poly.list = separate_fields(value.poly.list, allocator)
-		}
+		value.poly = separate_poly_fields(value.poly, allocator)
 	}
+}
+
+@(private = "file")
+separate_poly_fields :: proc(poly: ^ast.Field_List, allocator := context.allocator) -> ^ast.Field_List {
+	if poly == nil {
+		return nil
+	}
+	copy := new_clone(poly^, allocator)
+	copy.list = separate_fields(poly.list, allocator)
+	return copy
 }
 
 separate_fields :: proc(list: []^ast.Field, allocator := context.allocator) -> []^ast.Field {
