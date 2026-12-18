@@ -2848,6 +2848,26 @@ ast_hover_proc_directives :: proc(t: ^testing.T) {
 }
 
 @(test)
+ast_hover_proc_type_assert_directive :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		f{*}oo :: proc() #type_assert {}
+	`,
+	}
+	test.expect_hover(t, &source, "test.foo :: proc() #type_assert")
+}
+
+@(test)
+ast_hover_proc_no_type_assert_directive :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		f{*}oo :: proc() #no_type_assert {}
+	`,
+	}
+	test.expect_hover(t, &source, "test.foo :: proc() #no_type_assert")
+}
+
+@(test)
 ast_hover_proc_attributes :: proc(t: ^testing.T) {
 	source := test.Source {
 		main = `package test
@@ -3113,6 +3133,19 @@ ast_hover_builtin_clamp_from_proc :: proc(t: ^testing.T) {
 }
 
 @(test)
+ast_hover_builtin_clamp_from_conversion :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			x := 1.5
+			y1{*} := clamp(int(x), 0, 10)
+		}
+	`,
+	}
+	test.expect_hover(t, &source, "test.y1: int")
+}
+
+@(test)
 ast_hover_builtin_compress_untyped_ints_to_array :: proc(t: ^testing.T) {
 	source := test.Source {
 		main = `package test
@@ -3216,6 +3249,22 @@ ast_hover_builtin_compress_values_typed_ints_to_struct :: proc(t: ^testing.T) {
 	`,
 	}
 	test.expect_hover(t, &source, "test.m: struct {\n\tv0: i8,\n\tv1: i16,\n\tv2: i32,\n\tv3: int,\n}")
+}
+
+@(test)
+ast_hover_builtin_compress_values_proc_with_shared_return_values :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		proc_1 :: proc() -> (a, b: int, d: string) {
+			return 1, 2, "foo"
+		}
+
+		main :: proc() {
+			m{*} := compress_values(proc_1())
+		}
+	`,
+	}
+	test.expect_hover(t, &source, "test.m: struct {\n\tv0: int,\n\tv1: int,\n\tv2: string,\n}")
 }
 
 @(test)
@@ -7763,4 +7812,154 @@ ast_hover_dereference_function_call :: proc(t: ^testing.T) {
 		`,
 	}
 	test.expect_hover(t, &source, "test.bar: int")
+}
+
+@(test)
+ast_hover_range_over_string_codepoint :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s := "ABC"
+			for codep{*}oint, index in s {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.codepoint: rune")
+}
+
+@(test)
+ast_hover_range_over_string_index :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s := "ABC"
+			for codepoint, inde{*}x in s {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.index: int")
+}
+
+@(test)
+ast_hover_range_over_string_literal_codepoint :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			for codep{*}oint, index in "ABC" {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.codepoint: rune")
+}
+
+@(test)
+ast_hover_range_over_string_literal_index :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			for codepoint, inde{*}x in "ABC" {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.index: int")
+}
+
+@(test)
+ast_hover_range_over_string_single_value :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s := "ABC"
+			for codep{*}oint in s {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.codepoint: rune")
+}
+
+@(test)
+ast_hover_range_over_string_typed_codepoint :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s: string = "ABC"
+			for codep{*}oint, index in s {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.codepoint: rune")
+}
+
+@(test)
+ast_hover_range_over_string_typed_index :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s: string = "ABC"
+			for codepoint, inde{*}x in s {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.index: int")
+}
+
+@(test)
+ast_hover_range_over_string16_codepoint :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s: string16 = "ABC"
+			for codep{*}oint, index in s {
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.codepoint: rune")
+}
+
+@(test)
+ast_hover_range_over_string_codepoint_usage :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s := "ABC"
+			for codepoint, index in s {
+				c := codep{*}oint
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.codepoint: rune")
+}
+
+@(test)
+ast_hover_range_over_string_index_usage :: proc(t: ^testing.T) {
+	source := test.Source {
+		main = `package test
+		main :: proc() {
+			s := "ABC"
+			for codepoint, index in s {
+				i := inde{*}x
+			}
+		}
+		`,
+	}
+
+	test.expect_hover(t, &source, "test.index: int")
 }
